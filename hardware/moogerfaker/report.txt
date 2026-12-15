@@ -1,0 +1,270 @@
+Info: Processing symbol 'R8:'.
+Info: Processing symbol 'J2:'.
+Info: Processing symbol 'J3:'.
+Info: Processing symbol 'LS1:'.
+Info: Processing symbol 'R1:'.
+Info: Processing symbol 'R2:'.
+Info: Processing symbol 'R3:'.
+Info: Processing symbol 'R4:'.
+Info: Processing symbol 'R5:'.
+Info: Processing symbol 'R6:'.
+Info: Processing symbol 'R7:'.
+Info: Processing symbol 'C1:'.
+Info: Processing symbol 'R9:'.
+Info: Processing symbol 'R10:'.
+Info: Processing symbol 'RV1:'.
+Info: Processing symbol 'RV2:'.
+Info: Processing symbol 'RV3:'.
+Info: Processing symbol 'RV4:'.
+Info: Processing symbol 'SW1:'.
+Info: Processing symbol 'SW2:'.
+Info: Processing symbol 'SW3:'.
+Info: Processing symbol 'U1:STM32F407G-DISC1:MODULE_STM32F407G-DISC1'.
+Info: Processing symbol 'C3:'.
+Info: Processing symbol 'C7:'.
+Info: Processing symbol 'C6:'.
+Info: Processing symbol 'C8:'.
+Info: Processing symbol 'D1:'.
+Info: Processing symbol 'C5:'.
+Info: Processing symbol 'U2:Package_DIP:DIP-14_W7.62mm'.
+Info: Processing symbol 'D2:'.
+Info: Processing symbol 'J1:'.
+Info: Processing symbol 'C4:'.
+Info: Processing symbol 'C2:'.
+Info: Processing symbol 'DS1:'.
+Info: Processing symbol 'U3:'.
+Connected U1 pin P1_17 to unconnected-(U1A-PA7-PadP1_17).
+Add net unconnected-(U1B-PC14-PadP2_9).
+Add net unconnected-(U1A-PE13-PadP1_31).
+Connected U1 pin P1_31 to unconnected-(U1A-PE13-PadP1_31).
+Add net unconnected-(U1A-PA7-PadP1_17).
+Add net unconnected-(U1A-PD11-PadP1_43).
+Connected U1 pin P1_43 to unconnected-(U1A-PD11-PadP1_43).
+Connected U1 pin P2_1 to GND.
+Add net unconnected-(U1A-PB10-PadP1_34).
+Connected U1 pin P1_34 to unconnected-(U1A-PB10-PadP1_34).
+Add net unconnected-(U1A-PD8-PadP1_40).
+Add net unconnected-(U1A-PD13-PadP1_45).
+Connected U1 pin P1_45 to unconnected-(U1A-PD13-PadP1_45).
+Add net unconnected-(U1B-PA15-PadP2_40).
+Connected U1 pin P2_40 to unconnected-(U1B-PA15-PadP2_40).
+Add net unconnected-(U1B-PA10-PadP2_41).
+Connected U1 pin P2_41 to unconnected-(U1B-PA10-PadP2_41).
+Add net unconnected-(U1B-PE1-PadP2_18).
+Connected U1 pin P2_18 to unconnected-(U1B-PE1-PadP2_18).
+Connected U1 pin P1_3 to VDD.
+Add net /OLED_VCC.
+Connected U1 pin P2_5 to /OLED_VCC.
+Add net unconnected-(U1B-PE3-PadP2_16).
+Connected U1 pin P2_16 to unconnected-(U1B-PE3-PadP2_16).
+Connected U1 pin P1_49 to GND.
+Add net unconnected-(U1A-PB15-PadP1_39).
+Connected U1 pin P2_23 to unconnected-(U1B-PB6-PadP2_23).
+Connected U1 pin P1_39 to unconnected-(U1A-PB15-PadP1_39).
+Add net unconnected-(U1B-PD7-PadP2_27).
+Add net unconnected-(U1B-PB6-PadP2_23).
+Connected U1 pin P2_27 to unconnected-(U1B-PD7-PadP2_27).
+Add net /BTN_SHIFT.
+Connected U1 pin P1_48 to unconnected-(U1A-NC-PadP1_48).
+Connected U1 pin P1_25 to /BTN_SHIFT.
+Add net /POT_CUTOFF.
+Add net unconnected-(U1A-NC-PadP1_48).
+Connected U1 pin P1_14 to /POT_CUTOFF.
+Connected U1 pin P2_37 to unconnected-(U1B-PC10-PadP2_37).
+Connected U1 pin P2_8 to unconnected-(U1B-PH1-PadP2_8).
+Add net unconnected-(U1A-PE15-PadP1_33).
+Connected U1 pin P1_33 to unconnected-(U1A-PE15-PadP1_33).
+Add net unconnected-(U1B-PH1-PadP2_8).
+Add net unconnected-(U1B-VDD_P2_22-PadP2_22).
+Connected U1 pin P2_22 to unconnected-(U1B-VDD_P2_22-PadP2_22).
+Connected U1 pin P2_9 to unconnected-(U1B-PC14-PadP2_9).
+Add net unconnected-(U1A-PD15-PadP1_47).
+Connected U1 pin P1_47 to unconnected-(U1A-PD15-PadP1_47).
+Connected U1 pin P1_40 to unconnected-(U1A-PD8-PadP1_40).
+Add net /POT_RES.
+Add net unconnected-(U1B-PC10-PadP2_37).
+Add net unconnected-(U1B-PD3-PadP2_31).
+Add net unconnected-(U1B-PD6-PadP2_30).
+Connected U1 pin P2_30 to unconnected-(U1B-PD6-PadP2_30).
+Add net unconnected-(U1B-PC7-PadP2_48).
+Connected U1 pin P2_48 to unconnected-(U1B-PC7-PadP2_48).
+Add net /POT_VOL.
+Connected U1 pin P1_22 to /POT_VOL.
+Add net unconnected-(U1B-PE4-PadP2_13).
+Connected U1 pin P2_13 to unconnected-(U1B-PE4-PadP2_13).
+Add net unconnected-(U1A-PE10-PadP1_28).
+Connected U1 pin P1_28 to unconnected-(U1A-PE10-PadP1_28).
+Connected U1 pin P2_50 to GND.
+Connected U1 pin P2_2 to GND.
+Connected U1 pin P2_29 to unconnected-(U1B-PD5-PadP2_29).
+Connected U1 pin P2_31 to unconnected-(U1B-PD3-PadP2_31).
+Add net unconnected-(U1B-PB8-PadP2_19).
+Connected U1 pin P2_19 to unconnected-(U1B-PB8-PadP2_19).
+Add net unconnected-(U1A-PB14-PadP1_38).
+Connected U1 pin P1_38 to unconnected-(U1A-PB14-PadP1_38).
+Add net unconnected-(U1A-PD9-PadP1_41).
+Connected U1 pin P1_41 to unconnected-(U1A-PD9-PadP1_41).
+Add net unconnected-(U1B-PE6-PadP2_11).
+Connected U1 pin P2_11 to unconnected-(U1B-PE6-PadP2_11).
+Add net /I2C3_SCL.
+Connected U1 pin P2_43 to /I2C3_SCL.
+Connected U1 pin P2_7 to unconnected-(U1B-PH0-PadP2_7).
+Connected U1 pin P2_45 to unconnected-(U1B-PC8-PadP2_45).
+Add net unconnected-(U1A-PB11-PadP1_35).
+Connected U1 pin P1_35 to unconnected-(U1A-PB11-PadP1_35).
+Add net unconnected-(U1B-PE2-PadP2_15).
+Connected U1 pin P2_15 to unconnected-(U1B-PE2-PadP2_15).
+Add net /POT_FREQ.
+Connected U1 pin P1_11 to /POT_FREQ.
+Add net unconnected-(U1B-PC13-PadP2_12).
+Connected U1 pin P2_12 to unconnected-(U1B-PC13-PadP2_12).
+Add net /ENC_B.
+Connected U1 pin P2_26 to /ENC_B.
+Add net unconnected-(U1B-PH0-PadP2_7).
+Add net unconnected-(U1B-PC8-PadP2_45).
+Add net unconnected-(U1B-PC15-PadP2_10).
+Connected U1 pin P2_10 to unconnected-(U1B-PC15-PadP2_10).
+Add net unconnected-(U1B-3V_P2_6-PadP2_6).
+Connected U1 pin P2_6 to unconnected-(U1B-3V_P2_6-PadP2_6).
+Add net unconnected-(U1B-PC6-PadP2_47).
+Connected U1 pin P2_47 to unconnected-(U1B-PC6-PadP2_47).
+Add net unconnected-(U1B-BOOT0-PadP2_21).
+Connected U1 pin P2_21 to unconnected-(U1B-BOOT0-PadP2_21).
+Add net unconnected-(U1B-PA13-PadP2_42).
+Connected U1 pin P2_42 to unconnected-(U1B-PA13-PadP2_42).
+Add net unconnected-(U1B-PD5-PadP2_29).
+Connected U1 pin P2_49 to GND.
+Add net unconnected-(U1A-PD10-PadP1_42).
+Connected U1 pin P1_15 to unconnected-(U1A-PA5-PadP1_15).
+Add net unconnected-(U1A-PA5-PadP1_15).
+Connected U1 pin P1_13 to /POT_RES.
+Added U1 (footprint 'STM32F407G-DISC1:MODULE_STM32F407G-DISC1').
+Changed REF** reference designator to U1.
+Changed U1 value from MODULE_STM32F407G-DISC1 to STM32F407G-DISC1.
+Updated U1 symbol association from  to /968f67ee-d9c1-49c4-97db-80497cbc0aba.
+Updated U1 fields.
+Updated U1 sheetname to '/'.
+Updated U1 sheetfile to 'moogerfaker.kicad_sch'.
+Add net GND.
+Connected U1 pin P1_42 to unconnected-(U1A-PD10-PadP1_42).
+Connected U1 pin P1_23 to GND.
+Add net unconnected-(U1B-PA14-PadP2_39).
+Connected U1 pin P2_39 to unconnected-(U1B-PA14-PadP2_39).
+Add net unconnected-(U1A-PB12-PadP1_36).
+Connected U1 pin P1_36 to unconnected-(U1A-PB12-PadP1_36).
+Add net /BTN_PERF.
+Connected U1 pin P1_27 to /BTN_PERF.
+Add net unconnected-(U1B-PA9-PadP2_44).
+Connected U1 pin P2_44 to unconnected-(U1B-PA9-PadP2_44).
+Add net unconnected-(U1A-PE8-PadP1_26).
+Connected U1 pin P1_26 to unconnected-(U1A-PE8-PadP1_26).
+Connected U1 pin P1_10 to unconnected-(U1A-PC2-PadP1_10).
+Updated U1 unit metadata.
+Connected U1 pin P1_32 to unconnected-(U1A-PE14-PadP1_32).
+Add net unconnected-(U1A-PE14-PadP1_32).
+Connected U1 pin P1_2 to GND.
+Connected U1 pin P1_18 to unconnected-(U1A-PA6-PadP1_18).
+Add net unconnected-(U1A-PA6-PadP1_18).
+Connected U1 pin P2_38 to unconnected-(U1B-PC11-PadP2_38).
+Add net unconnected-(U1B-PC11-PadP2_38).
+Connected U1 pin P1_50 to GND.
+Connected U1 pin P2_4 to unconnected-(U1B-5V_P2_4-PadP2_4).
+Add net unconnected-(U1B-5V_P2_4-PadP2_4).
+Add net unconnected-(U1A-PE12-PadP1_30).
+Add net unconnected-(U1A-PC2-PadP1_10).
+Connected U1 pin P1_19 to unconnected-(U1A-PC5-PadP1_19).
+Add net unconnected-(U1A-PC5-PadP1_19).
+Connected U1 pin P1_37 to unconnected-(U1A-PB13-PadP1_37).
+Add net unconnected-(U1A-PB13-PadP1_37).
+Connected U1 pin P2_34 to unconnected-(U1B-PD2-PadP2_34).
+Add net unconnected-(U1B-PD2-PadP2_34).
+Connected U1 pin P2_3 to unconnected-(U1B-5V_P2_3-PadP2_3).
+Add net unconnected-(U1B-5V_P2_3-PadP2_3).
+Connected U1 pin P1_20 to unconnected-(U1A-PC4-PadP1_20).
+Add net unconnected-(U1A-PC4-PadP1_20).
+Connected U1 pin P2_20 to unconnected-(U1B-PB9-PadP2_20).
+Connected U1 pin P1_16 to unconnected-(U1A-PA4-PadP1_16).
+Add net unconnected-(U1A-PD14-PadP1_46).
+Connected U1 pin P1_46 to unconnected-(U1A-PD14-PadP1_46).
+Add net unconnected-(U1A-PE11-PadP1_29).
+Connected U1 pin P1_29 to unconnected-(U1A-PE11-PadP1_29).
+Add net unconnected-(U1B-PD1-PadP2_33).
+Connected U1 pin P2_33 to unconnected-(U1B-PD1-PadP2_33).
+Add net /ENC_A.
+Connected U1 pin P2_25 to /ENC_A.
+Add net unconnected-(U1A-PD12-PadP1_44).
+Connected U1 pin P1_44 to unconnected-(U1A-PD12-PadP1_44).
+Add net unconnected-(U1B-PB9-PadP2_20).
+Connected U1 pin P1_4 to VDD.
+Add net unconnected-(U1A-PA0-PadP1_12).
+Connected U1 pin P1_12 to unconnected-(U1A-PA0-PadP1_12).
+Add net unconnected-(U1B-PC12-PadP2_35).
+Connected U1 pin P2_35 to unconnected-(U1B-PC12-PadP2_35).
+Add net /ENC_SW.
+Connected U1 pin P2_24 to /ENC_SW.
+Add net unconnected-(U1B-PD0-PadP2_36).
+Connected U1 pin P2_36 to unconnected-(U1B-PD0-PadP2_36).
+Add net /AUDIO_IN.
+Connected U1 pin P1_7 to /AUDIO_IN.
+Connected U1 pin P1_30 to unconnected-(U1A-PE12-PadP1_30).
+Connected U1 pin P1_1 to GND.
+Add net VDD.
+Add net unconnected-(U1B-PD4-PadP2_32).
+Connected U1 pin P2_32 to unconnected-(U1B-PD4-PadP2_32).
+Add net unconnected-(U1A-PB2-PadP1_24).
+Connected U1 pin P1_24 to unconnected-(U1A-PB2-PadP1_24).
+Add net unconnected-(U1B-PE0-PadP2_17).
+Connected U1 pin P2_17 to unconnected-(U1B-PE0-PadP2_17).
+Add net unconnected-(U1A-PC0-PadP1_8).
+Connected U1 pin P1_8 to unconnected-(U1A-PC0-PadP1_8).
+Add net unconnected-(U1A-~{RST}-PadP1_6).
+Connected U1 pin P1_6 to unconnected-(U1A-~{RST}-PadP1_6).
+Connected U1 pin P1_5 to GND.
+Add net /I2C3_SDA.
+Connected U1 pin P2_46 to /I2C3_SDA.
+Add net unconnected-(U1B-PB3-PadP2_28).
+Connected U1 pin P2_28 to unconnected-(U1B-PB3-PadP2_28).
+Add net unconnected-(U1A-PC3-PadP1_9).
+Connected U1 pin P1_9 to unconnected-(U1A-PC3-PadP1_9).
+Add net unconnected-(U1A-PB1-PadP1_21).
+Connected U1 pin P1_21 to unconnected-(U1A-PB1-PadP1_21).
+Add net unconnected-(U1B-PE5-PadP2_14).
+Connected U1 pin P2_14 to unconnected-(U1B-PE5-PadP2_14).
+Add net unconnected-(U1A-PA4-PadP1_16).
+Error: Cannot add U2 (footprint 'Package_DIP:DIP-14_W7.62mm' not found).
+Error: Cannot add U3 (no footprint assigned).
+Error: Cannot add R1 (no footprint assigned).
+Error: Cannot add C1 (no footprint assigned).
+Error: Cannot add C2 (no footprint assigned).
+Error: Cannot add C3 (no footprint assigned).
+Error: Cannot add C4 (no footprint assigned).
+Error: Cannot add C5 (no footprint assigned).
+Error: Cannot add C6 (no footprint assigned).
+Error: Cannot add C7 (no footprint assigned).
+Error: Cannot add C8 (no footprint assigned).
+Error: Cannot add D1 (no footprint assigned).
+Error: Cannot add D2 (no footprint assigned).
+Error: Cannot add DS1 (no footprint assigned).
+Error: Cannot add J1 (no footprint assigned).
+Error: Cannot add J2 (no footprint assigned).
+Error: Cannot add J3 (no footprint assigned).
+Error: Cannot add LS1 (no footprint assigned).
+Error: Cannot add SW3 (no footprint assigned).
+Error: Cannot add R2 (no footprint assigned).
+Error: Cannot add R3 (no footprint assigned).
+Error: Cannot add R4 (no footprint assigned).
+Error: Cannot add R5 (no footprint assigned).
+Error: Cannot add R6 (no footprint assigned).
+Error: Cannot add R7 (no footprint assigned).
+Error: Cannot add R8 (no footprint assigned).
+Error: Cannot add R9 (no footprint assigned).
+Error: Cannot add R10 (no footprint assigned).
+Error: Cannot add RV1 (no footprint assigned).
+Error: Cannot add RV2 (no footprint assigned).
+Error: Cannot add RV3 (no footprint assigned).
+Error: Cannot add RV4 (no footprint assigned).
+Error: Cannot add SW1 (no footprint assigned).
+Error: Cannot add SW2 (no footprint assigned).
+
+
+Info: Total warnings: 0, errors: 34.
