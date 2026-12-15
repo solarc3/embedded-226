@@ -22,7 +22,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include <math.h>
+#include "mooger_scope.h"
+#include "sintetizador.h"
 
 /* USER CODE END Includes */
 
@@ -33,7 +34,6 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define AUDIO_BLOCK  128         // frames estéreo por cada mitad del buffer
 #define CS43L22_ADDR (0x4A << 1)
 /* USER CODE END PD */
 
@@ -63,6 +63,12 @@ const osThreadAttr_t defaultTask_attributes = {
   .priority = (osPriority_t) osPriorityNormal,
 };
 /* USER CODE BEGIN PV */
+static const osThreadAttr_t atributos_pantalla = {
+  .name = "scope",
+  .stack_size = 2048,
+  .priority = osPriorityLow
+};
+
 volatile uint16_t pots[4];
 int16_t audio_buf[AUDIO_BLOCK * 2 * 2];   // 2 mitades × 128 frames × 2 canales = 512
 /* USER CODE END PV */
@@ -84,7 +90,11 @@ void StartDefaultTask(void *argument);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-#include "mooger_scope.h"
+static void generar_bloque(int16_t *salida)
+{
+  sintetizador_generar(salida);
+  osciloscopio_guardar(salida, AUDIO_BLOCK);
+}
 
 // --- CS43L22 ---
 static void cs43l22_write(uint8_t reg, uint8_t val) {
@@ -157,7 +167,7 @@ int main(void)
   HAL_GPIO_WritePin(Audio_RST_GPIO_Port, Audio_RST_Pin, GPIO_PIN_SET);
   HAL_Delay(10);
   cs43l22_init();                                        // configura el códec (apagado)
-  mf_prepare();
+  sintetizador_iniciar();
   // I2S: arranca relojes y DMA (audio_buf parte en ceros = silencio)
   HAL_I2S_Transmit_DMA(&hi2s3, (uint16_t *)audio_buf, AUDIO_BLOCK * 2 * 2);
   cs43l22_write(0x02, 0x9E);
@@ -187,7 +197,7 @@ int main(void)
   defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
-  if (!osThreadNew(mf_display, NULL, &mf_attr)) Error_Handler();
+  if (!osThreadNew(tarea_osciloscopio, NULL, &atributos_pantalla)) Error_Handler();
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */
@@ -617,10 +627,10 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 void HAL_I2S_TxHalfCpltCallback(I2S_HandleTypeDef *hi2s) {
-  if (hi2s == &hi2s3) mf_render(&audio_buf[0]);
+  if (hi2s == &hi2s3) generar_bloque(&audio_buf[0]);
 }
 void HAL_I2S_TxCpltCallback(I2S_HandleTypeDef *hi2s) {
-  if (hi2s == &hi2s3) mf_render(&audio_buf[AUDIO_BLOCK * 2]);
+  if (hi2s == &hi2s3) generar_bloque(&audio_buf[AUDIO_BLOCK * 2]);
 }
 /* USER CODE END 4 */
 
@@ -661,7 +671,7 @@ void StartDefaultTask(void *argument)
   volatile HAL_StatusTypeDef st_cs;
   //ahora se envia info al chip de audio del mcu
   st_cs = HAL_I2C_Mem_Read(&hi2c1, 0x4A << 1, 0x01, I2C_MEMADD_SIZE_8BIT, (uint8_t *)&cs_id, 1, 100);
-  mf_controls();
+  leer_controles();
   /* USER CODE END 5 */
 }
 
