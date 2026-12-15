@@ -53,6 +53,7 @@ DMA_HandleTypeDef hdma_adc1;
 DMA_HandleTypeDef hdma_adc2;
 
 I2C_HandleTypeDef hi2c1;
+I2C_HandleTypeDef hi2c3;
 
 I2S_HandleTypeDef hi2s3;
 DMA_HandleTypeDef hdma_spi3_tx;
@@ -92,6 +93,7 @@ static void MX_SPI2_Init(void);
 static void MX_TIM3_Init(void);
 static void MX_I2S3_Init(void);
 static void MX_ADC2_Init(void);
+static void MX_I2C3_Init(void);
 void StartDefaultTask(void *argument);
 
 /* USER CODE BEGIN PFP */
@@ -222,6 +224,7 @@ int main(void)
   MX_TIM3_Init();
   MX_I2S3_Init();
   MX_ADC2_Init();
+  MX_I2C3_Init();
   /* USER CODE BEGIN 2 */
   // ADC1: scan continuo; el DMA copia los 4 canales a pots[] en circulo
   HAL_ADC_Start_DMA(&hadc1, (uint32_t *)pots, 4);
@@ -238,7 +241,17 @@ int main(void)
   __HAL_DMA_DISABLE_IT(&hdma_adc2, DMA_IT_TC | DMA_IT_HT);   // la sincronización la hace el I2S
   // I2S: arranca relojes y DMA (audio_buf parte en ceros = silencio)
   HAL_I2S_Transmit_DMA(&hi2s3, (uint16_t *)audio_buf, AUDIO_BLOCK * 2 * 2);
-  cs43l22_write(0x02, 0x9E);                             // encender el códec con MCLK presente                           // Power Ctl 1: encender, ya con MCLK presente
+  cs43l22_write(0x02, 0x9E);
+  volatile uint8_t oled_detectado = 0;
+
+  if (HAL_I2C_IsDeviceReady(&hi2c3, 0x3C << 1, 3, 100) == HAL_OK)
+  {
+      oled_detectado = 1;
+  }
+  else if (HAL_I2C_IsDeviceReady(&hi2c3, 0x3D << 1, 3, 100) == HAL_OK)
+  {
+      oled_detectado = 2;
+  }  // encender el códec con MCLK presente                           // Power Ctl 1: encender, ya con MCLK presente
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -495,6 +508,40 @@ static void MX_I2C1_Init(void)
   /* USER CODE BEGIN I2C1_Init 2 */
 
   /* USER CODE END I2C1_Init 2 */
+
+}
+
+/**
+  * @brief I2C3 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_I2C3_Init(void)
+{
+
+  /* USER CODE BEGIN I2C3_Init 0 */
+
+  /* USER CODE END I2C3_Init 0 */
+
+  /* USER CODE BEGIN I2C3_Init 1 */
+
+  /* USER CODE END I2C3_Init 1 */
+  hi2c3.Instance = I2C3;
+  hi2c3.Init.ClockSpeed = 400000;
+  hi2c3.Init.DutyCycle = I2C_DUTYCYCLE_2;
+  hi2c3.Init.OwnAddress1 = 0;
+  hi2c3.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
+  hi2c3.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
+  hi2c3.Init.OwnAddress2 = 0;
+  hi2c3.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
+  hi2c3.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
+  if (HAL_I2C_Init(&hi2c3) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN I2C3_Init 2 */
+
+  /* USER CODE END I2C3_Init 2 */
 
 }
 
@@ -810,7 +857,7 @@ void StartDefaultTask(void *argument)
   st_m  = HAL_I2C_Mem_Read(&hi2c1, 0x1E << 1, 0x0F, I2C_MEMADD_SIZE_8BIT, (uint8_t *)&who_m,  1, 100);
   //ahora para prender el acelerometro
   // ODR_XL2 ODR_XL1 ODR_XL0 FS1_XL FS0_XL BW_SCAL_ODR BW_XL1 BW_XL0
-  // 0 1 1 0 0 0 0 0 
+  // 0 1 1 0 0 0 0 0
   //ahora separar 4 bytes en 2 cadenas xxxx xxxx y convertirlo en hexadecimal para luego usar HAL_I2C_Mem_Writre
   volatile uint8_t cs_id = 0;
   volatile HAL_StatusTypeDef st_cs;
@@ -841,7 +888,7 @@ void StartDefaultTask(void *argument)
       last = v;
       f = 20.0f * powf(100.0f, v / 4095.0f); // 20 Hz a 2 kHz, curva exponencial
       ad9833_set_freq(f);
-      audio_freq = f; 
+      audio_freq = f;
     }
 
     // encoder: cada clic avanza la forma de onda (seno -> triangular -> cuadrada -> seno...)
