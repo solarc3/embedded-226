@@ -33,12 +33,8 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define AUDIO_FS     48000.0f    // frecuencia de muestreo
 #define AUDIO_BLOCK  128         // frames estéreo por cada mitad del buffer
-#define AUDIO_AMP    8000.0f     // amplitud (~25% de la escala de int16) para no saturar
-#define TWO_PI       6.28318530718f
 #define CS43L22_ADDR (0x4A << 1)
-#define IN_GAIN      16.0f       // ganancia de la entrada: ~430 cuentas de amplitud → ~7000
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -48,9 +44,7 @@
 
 /* Private variables ---------------------------------------------------------*/
 ADC_HandleTypeDef hadc1;
-ADC_HandleTypeDef hadc2;
 DMA_HandleTypeDef hdma_adc1;
-DMA_HandleTypeDef hdma_adc2;
 
 I2C_HandleTypeDef hi2c1;
 I2C_HandleTypeDef hi2c3;
@@ -58,7 +52,6 @@ I2C_HandleTypeDef hi2c3;
 I2S_HandleTypeDef hi2s3;
 DMA_HandleTypeDef hdma_spi3_tx;
 
-SPI_HandleTypeDef hspi2;
 
 TIM_HandleTypeDef htim3;
 
@@ -70,17 +63,8 @@ const osThreadAttr_t defaultTask_attributes = {
   .priority = (osPriority_t) osPriorityNormal,
 };
 /* USER CODE BEGIN PV */
-volatile uint16_t adc_in[AUDIO_BLOCK * 2];   // entrada mono: 2 mitades × 128 muestras
-float in_dc = 500.0f;               // estimación del nivel DC de la entrada (cuentas del ADC)
-//pq dentro de PV?
-// global: el DMA escribe aquí continuamente, debe existir siempre (no en el stack)
-// volatile: la modifica el hardware, el compilador no debe asumir que no cambia
 volatile uint16_t pots[4];
 int16_t audio_buf[AUDIO_BLOCK * 2 * 2];   // 2 mitades × 128 frames × 2 canales = 512
-volatile float audio_freq = 440.0f;       // frecuencia de la sinusoide generada en el MCU
-float audio_phase = 0.0f;                 // fase acumulada, en radianes
-volatile float flt_g = 1.0f;   // coeficiente de cada etapa (0..1), lo calcula la tarea
-volatile float flt_k = 2.5f;   // resonancia (0..~3.9); fija por ahora (el pot 3 está desconectado)
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -89,10 +73,8 @@ static void MX_GPIO_Init(void);
 static void MX_DMA_Init(void);
 static void MX_I2C1_Init(void);
 static void MX_ADC1_Init(void);
-static void MX_SPI2_Init(void);
 static void MX_TIM3_Init(void);
 static void MX_I2S3_Init(void);
-static void MX_ADC2_Init(void);
 static void MX_I2C3_Init(void);
 void StartDefaultTask(void *argument);
 
@@ -102,29 +84,7 @@ void StartDefaultTask(void *argument);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-#define AD9833_MCLK 25000000.0f
-//Envía una palabra de 16 bits: baja FSYNC, transmite por SPI2 y sube FSYNC. Las otras dos la usan.
-static void ad9833_write(uint16_t w) {
-  HAL_GPIO_WritePin(AD_FSYNC_GPIO_Port, AD_FSYNC_Pin, GPIO_PIN_RESET);
-  HAL_SPI_Transmit(&hspi2, (uint8_t *)&w, 1, 10);
-  HAL_GPIO_WritePin(AD_FSYNC_GPIO_Port, AD_FSYNC_Pin, GPIO_PIN_SET);
-}
-//Calcula el registro de 28 bits (f · 2²⁸ / 25 MHz) y lo envía en dos palabras de 14 bits a FREQ0
-static void ad9833_set_freq(float f) {
-  uint32_t reg = (uint32_t)(f * 268435456.0f / AD9833_MCLK);
-  ad9833_write(0x4000 | (reg & 0x3FFF));
-  ad9833_write(0x4000 | ((reg >> 14) & 0x3FFF));
-}
-//La secuencia de arranque del datasheet: reset, frecuencia, fase y salida del reset con sinusoide
-static void ad9833_init(float f) {
-  ad9833_write(0x2100);
-  ad9833_set_freq(f);
-  ad9833_write(0xC000);
-  ad9833_write(0x2000);
-}
-static void ad9833_set_wave(uint16_t ctrl) {
-  ad9833_write(ctrl);
-}
+#include "mooger_scope.h"
 
 // --- CS43L22 ---
 static void cs43l22_write(uint8_t reg, uint8_t val) {
@@ -149,43 +109,6 @@ static void cs43l22_init(void) {
   cs43l22_write(0x06, 0x04);                          // Interface Ctl 1: esclavo, formato I2S
 }
 
-//generacion audio
-
-// Satura un float al rango de int16 (evita que se "dé vuelta" al pasar de 32767)
-static int16_t sat16(float x) {
-  if (x >  32767.0f) return  32767;
-  if (x < -32768.0f) return -32768;
-  return (int16_t)x;
-}
-
-
-// Copia un bloque desde el ADC2, lo pasa por el filtro ladder y lo envía al I2S
-static void audio_from_adc(int16_t *dst) {
-  static float y1 = 0, y2 = 0, y3 = 0, y4 = 0;   // estado de las 4 etapas (persiste entre bloques)
-
-  uint32_t wpos = AUDIO_BLOCK * 2 - __HAL_DMA_GET_COUNTER(&hdma_adc2);
-  const volatile uint16_t *src = (wpos < AUDIO_BLOCK) ? &adc_in[AUDIO_BLOCK] : &adc_in[0];
-
-  float g = flt_g, k = flt_k;                    // copia local: no cambian a mitad del bloque
-
-  for (uint32_t i = 0; i < AUDIO_BLOCK; i++) {
-    float x = (float)src[i];
-    in_dc += 0.0005f * (x - in_dc);
-    float in = (x - in_dc) * IN_GAIN / 32768.0f; // señal normalizada a ±1
-
-    float u = in - k * y4;                       // realimentación
-    u = u / (1.0f + fabsf(u));                   // soft clip
-    y1 += g * (u  - y1);                         // 4 etapas de un polo en cascada
-    y2 += g * (y1 - y2);
-    y3 += g * (y2 - y3);
-    y4 += g * (y3 - y4);
-
-    float out = y4 * (1.0f + 0.5f * k);          // compensa la pérdida de volumen por la resonancia
-    int16_t s = sat16(out * 32768.0f);
-    dst[2 * i]     = s;
-    dst[2 * i + 1] = s;
-  }
-}
 /* USER CODE END 0 */
 
 /**
@@ -220,10 +143,8 @@ int main(void)
   MX_DMA_Init();
   MX_I2C1_Init();
   MX_ADC1_Init();
-  MX_SPI2_Init();
   MX_TIM3_Init();
   MX_I2S3_Init();
-  MX_ADC2_Init();
   MX_I2C3_Init();
   /* USER CODE BEGIN 2 */
   // ADC1: scan continuo; el DMA copia los 4 canales a pots[] en circulo
@@ -236,22 +157,10 @@ int main(void)
   HAL_GPIO_WritePin(Audio_RST_GPIO_Port, Audio_RST_Pin, GPIO_PIN_SET);
   HAL_Delay(10);
   cs43l22_init();                                        // configura el códec (apagado)
-  // ADC2: espera los disparos de WS; el DMA llena adc_in[] en círculo
-  HAL_ADC_Start_DMA(&hadc2, (uint32_t *)adc_in, AUDIO_BLOCK * 2);
-  __HAL_DMA_DISABLE_IT(&hdma_adc2, DMA_IT_TC | DMA_IT_HT);   // la sincronización la hace el I2S
+  mf_prepare();
   // I2S: arranca relojes y DMA (audio_buf parte en ceros = silencio)
   HAL_I2S_Transmit_DMA(&hi2s3, (uint16_t *)audio_buf, AUDIO_BLOCK * 2 * 2);
   cs43l22_write(0x02, 0x9E);
-  volatile uint8_t oled_detectado = 0;
-
-  if (HAL_I2C_IsDeviceReady(&hi2c3, 0x3C << 1, 3, 100) == HAL_OK)
-  {
-      oled_detectado = 1;
-  }
-  else if (HAL_I2C_IsDeviceReady(&hi2c3, 0x3D << 1, 3, 100) == HAL_OK)
-  {
-      oled_detectado = 2;
-  }  // encender el códec con MCLK presente                           // Power Ctl 1: encender, ya con MCLK presente
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -278,7 +187,7 @@ int main(void)
   defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
-  /* add threads, ... */
+  if (!osThreadNew(mf_display, NULL, &mf_attr)) Error_Handler();
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */
@@ -426,58 +335,6 @@ static void MX_ADC1_Init(void)
 }
 
 /**
-  * @brief ADC2 Initialization Function
-  * @param None
-  * @retval None
-  */
-static void MX_ADC2_Init(void)
-{
-
-  /* USER CODE BEGIN ADC2_Init 0 */
-
-  /* USER CODE END ADC2_Init 0 */
-
-  ADC_ChannelConfTypeDef sConfig = {0};
-
-  /* USER CODE BEGIN ADC2_Init 1 */
-
-  /* USER CODE END ADC2_Init 1 */
-
-  /** Configure the global features of the ADC (Clock, Resolution, Data Alignment and number of conversion)
-  */
-  hadc2.Instance = ADC2;
-  hadc2.Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4;
-  hadc2.Init.Resolution = ADC_RESOLUTION_12B;
-  hadc2.Init.ScanConvMode = DISABLE;
-  hadc2.Init.ContinuousConvMode = DISABLE;
-  hadc2.Init.DiscontinuousConvMode = DISABLE;
-  hadc2.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_RISING;
-  hadc2.Init.ExternalTrigConv = ADC_EXTERNALTRIGCONV_Ext_IT11;
-  hadc2.Init.DataAlign = ADC_DATAALIGN_RIGHT;
-  hadc2.Init.NbrOfConversion = 1;
-  hadc2.Init.DMAContinuousRequests = ENABLE;
-  hadc2.Init.EOCSelection = ADC_EOC_SINGLE_CONV;
-  if (HAL_ADC_Init(&hadc2) != HAL_OK)
-  {
-    Error_Handler();
-  }
-
-  /** Configure for the selected ADC regular channel its corresponding rank in the sequencer and its sample time.
-  */
-  sConfig.Channel = ADC_CHANNEL_11;
-  sConfig.Rank = 1;
-  sConfig.SamplingTime = ADC_SAMPLETIME_56CYCLES;
-  if (HAL_ADC_ConfigChannel(&hadc2, &sConfig) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /* USER CODE BEGIN ADC2_Init 2 */
-
-  /* USER CODE END ADC2_Init 2 */
-
-}
-
-/**
   * @brief I2C1 Initialization Function
   * @param None
   * @retval None
@@ -580,44 +437,6 @@ static void MX_I2S3_Init(void)
 }
 
 /**
-  * @brief SPI2 Initialization Function
-  * @param None
-  * @retval None
-  */
-static void MX_SPI2_Init(void)
-{
-
-  /* USER CODE BEGIN SPI2_Init 0 */
-
-  /* USER CODE END SPI2_Init 0 */
-
-  /* USER CODE BEGIN SPI2_Init 1 */
-
-  /* USER CODE END SPI2_Init 1 */
-  /* SPI2 parameter configuration*/
-  hspi2.Instance = SPI2;
-  hspi2.Init.Mode = SPI_MODE_MASTER;
-  hspi2.Init.Direction = SPI_DIRECTION_2LINES;
-  hspi2.Init.DataSize = SPI_DATASIZE_16BIT;
-  hspi2.Init.CLKPolarity = SPI_POLARITY_HIGH;
-  hspi2.Init.CLKPhase = SPI_PHASE_1EDGE;
-  hspi2.Init.NSS = SPI_NSS_SOFT;
-  hspi2.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_16;
-  hspi2.Init.FirstBit = SPI_FIRSTBIT_MSB;
-  hspi2.Init.TIMode = SPI_TIMODE_DISABLE;
-  hspi2.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
-  hspi2.Init.CRCPolynomial = 10;
-  if (HAL_SPI_Init(&hspi2) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /* USER CODE BEGIN SPI2_Init 2 */
-
-  /* USER CODE END SPI2_Init 2 */
-
-}
-
-/**
   * @brief TIM3 Initialization Function
   * @param None
   * @retval None
@@ -683,9 +502,6 @@ static void MX_DMA_Init(void)
   /* DMA2_Stream0_IRQn interrupt configuration */
   HAL_NVIC_SetPriority(DMA2_Stream0_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(DMA2_Stream0_IRQn);
-  /* DMA2_Stream2_IRQn interrupt configuration */
-  HAL_NVIC_SetPriority(DMA2_Stream2_IRQn, 5, 0);
-  HAL_NVIC_EnableIRQ(DMA2_Stream2_IRQn);
 
 }
 
@@ -714,9 +530,6 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(OTG_FS_PowerSwitchOn_GPIO_Port, OTG_FS_PowerSwitchOn_Pin, GPIO_PIN_SET);
-
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(AD_FSYNC_GPIO_Port, AD_FSYNC_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOD, LD4_Pin|LD3_Pin|LD5_Pin|LD6_Pin
@@ -755,19 +568,6 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(BOOT1_GPIO_Port, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : PB11 */
-  GPIO_InitStruct.Pin = GPIO_PIN_11;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : AD_FSYNC_Pin */
-  GPIO_InitStruct.Pin = AD_FSYNC_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(AD_FSYNC_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pins : LD4_Pin LD3_Pin LD5_Pin LD6_Pin
                            Audio_RST_Pin */
@@ -816,13 +616,11 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-// El DMA terminó de enviar la mitad A: llenarla con lo que entró por el ADC
 void HAL_I2S_TxHalfCpltCallback(I2S_HandleTypeDef *hi2s) {
-  audio_from_adc(&audio_buf[0]);
+  if (hi2s == &hi2s3) mf_render(&audio_buf[0]);
 }
-// El DMA terminó de enviar la mitad B: llenarla con lo que entró por el ADC
 void HAL_I2S_TxCpltCallback(I2S_HandleTypeDef *hi2s) {
-  audio_from_adc(&audio_buf[AUDIO_BLOCK * 2]);
+  if (hi2s == &hi2s3) mf_render(&audio_buf[AUDIO_BLOCK * 2]);
 }
 /* USER CODE END 4 */
 
@@ -863,45 +661,7 @@ void StartDefaultTask(void *argument)
   volatile HAL_StatusTypeDef st_cs;
   //ahora se envia info al chip de audio del mcu
   st_cs = HAL_I2C_Mem_Read(&hi2c1, 0x4A << 1, 0x01, I2C_MEMADD_SIZE_8BIT, (uint8_t *)&cs_id, 1, 100);
-  ad9833_init(440.0f);
-  uint32_t last = 0xFFFF;
-  volatile uint32_t v = 0;
-  volatile float f = 0;
-  /*pots[0]: frecuencia (curva exponencial)
-    pots[1]: cutoff del filtro (exponencial) - reservado, aun sin uso
-    pots[2]: resonancia (lineal) - reservado
-    pots[3]: mezcla dry/wet del delay (lineal) - reservado
-    encoder: forma de onda (seno / triangular / cuadrada), despues menu
-  */
-  uint8_t wave_last = 0xFF; // ultima forma de onda enviada; 0xFF fuerza el primer envio
-  float filt0 = pots[0];
-  float filt1 = pots[1];
-  for(;;)
-  {
-    // pots[0]: frecuencia, filtrada con EMA + histeresis de 8 cuentas
-    filt0 += 0.1f * ((float)pots[0] - filt0);
-    v = (uint32_t)filt0;
-    filt1 += 0.1f * ((float)pots[1] - filt1);
-    float fc = 30.0f * powf(400.0f, filt1 / 4095.0f);
-    flt_g = 1.0f - expf(-TWO_PI * fc / AUDIO_FS);
-    if (v > last + 8 || v + 8 < last) {
-      last = v;
-      f = 20.0f * powf(100.0f, v / 4095.0f); // 20 Hz a 2 kHz, curva exponencial
-      ad9833_set_freq(f);
-      audio_freq = f;
-    }
-
-    // encoder: cada clic avanza la forma de onda (seno -> triangular -> cuadrada -> seno...)
-    volatile uint16_t cnt = __HAL_TIM_GET_COUNTER(&htim3);
-    int16_t pos = (int16_t)cnt / 4;        // 4 cuentas por cli
-    uint8_t wave = ((pos % 3) + 3) % 3;    // siempre 0..2, tambien con pos negativo
-    if (wave != wave_last) {
-      wave_last = wave;
-      static const uint16_t ctrl[3] = { 0x2000, 0x2002, 0x2028 };  // seno, triangular, cuadrada
-      ad9833_set_wave(ctrl[wave]);
-    }
-    osDelay(20);
-  }
+  mf_controls();
   /* USER CODE END 5 */
 }
 
