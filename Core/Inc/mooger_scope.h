@@ -56,18 +56,43 @@ static void mf_render(int16_t *dst) {
   mf_head=head;
 }
 
+// TIM3 en cuadratura: ajustar a 2 si el encoder da dos cuentas por muesca.
+#define MF_COUNTS_PER_STEP 4
 static void mf_controls(void) {
+  uint16_t previous=(uint16_t)__HAL_TIM_GET_COUNTER(&htim3);
+  int pending=0;
+  unsigned stable=0, pressed=0;
+  float offset=0;
+  const float span=12.f*log2f(40.f);
   float f[4];
   for(int i=0;i<4;i++) f[i]=pots[i];
   for(;;) {
     for(int i=0;i<4;i++) f[i]+=.24f*(pots[i]-f[i]);
-    mf_hz=40*powf(40,f[0]/4095);
+    // Diferencia modular, también al pasar de 0 a 65535 y viceversa.
+    uint16_t now=(uint16_t)__HAL_TIM_GET_COUNTER(&htim3);
+    pending+=(int16_t)(now-previous);
+    previous=now;
+    int steps=pending/MF_COUNTS_PER_STEP;
+    pending-=steps*MF_COUNTS_PER_STEP;
+
+    // El pot mueve la base, el encoder transpone sin acumular pasos fuera de rango.
+    float base=span*f[0]/4095.f;
+    offset+=steps;
+    if(offset < -base) offset=-base;
+    if(offset > span-base) offset=span-base;
+    mf_hz=40.f*exp2f((base+offset)/12.f);
     float fc=80*powf(125,f[1]/4095);
     mf_cut=1-expf(-6.28318530718f*fc/MF_FS);
     mf_res=3.6f*f[2]/4095;
     mf_gain=f[3]<20 ? 0 : f[3]/4095;
-    int pos=(int16_t)__HAL_TIM_GET_COUNTER(&htim3)/4;
-    mf_wave=(pos%3+3)%3;
+    // PB7 activo en bajo. Cuatro lecturas consecutivas por transición.
+    unsigned down=HAL_GPIO_ReadPin(ENC_SW_GPIO_Port,ENC_SW_Pin)==GPIO_PIN_RESET;
+    if(down==pressed) stable=0;
+    else if(++stable>=4) {
+      stable=0;
+      pressed=down;
+      if(pressed) mf_wave=(mf_wave+1)%3;
+    }
     osDelay(5);
   }
 }
